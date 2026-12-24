@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FROSTLINE — Christmas Emergency</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" width="1280" height="720"></canvas>
+  <div id="vignette"></div>
+  <header id="brand">
+    <h1>FROSTLINE</h1>
+    <p>CHRISTMAS EMERGENCY · KALTBRUNN VALLEY RESCUE</p>
+    <div id="stormBox"><span>STORM SEVERITY</span><strong id="stormLevel">II</strong><div id="stormPips"></div></div>
+  </header>
+  <section id="missionCard">
+    <div class="cardLabel">ACTIVE TASK <span id="missionCount">1 / 36</span></div>
+    <h2 id="missionTitle">Reach the Christmas market</h2>
+    <p id="missionText">Ingrid Weiss is dispatching from the valley station.</p>
+    <div id="objectiveRow"><span id="objectiveArrow">➤</span><span id="objectiveDist">0 m</span><span id="objectiveHint">Follow the amber route</span></div>
+    <div id="progressTrack"><div id="progressFill"></div></div>
+  </section>
+  <section id="radioCard">
+    <div class="cardLabel">DISPATCH · INGRID WEISS</div>
+    <p id="radioText">“Captain, the valley lights are failing district by district. Keep the route open.”</p>
+    <p id="airText">EAGLE-7 air support: spotlight on your objective.</p>
+  </section>
+  <section id="districtCard">
+    <div class="cardLabel">DISTRICT POWER</div>
+    <div id="districtList"></div>
+  </section>
+  <canvas id="minimap" width="230" height="168"></canvas>
+  <div id="banner" class="hidden"><strong id="bannerTitle">DISTRICT RESTORED</strong><span id="bannerSub">Market Row lights are back on</span></div>
+  <footer id="controls">
+    <span><b>WASD</b> walk / drive</span><span><b>SHIFT</b> sprint</span><span><b>E</b> enter vehicle</span>
+    <span><b>F</b> rescue / repair</span><span><b>M</b> valley map</span><span><b>G</b> garage upgrade</span><span><b>R</b> reset</span>
+    <strong id="modeLabel">ON FOOT · Rescue Captain</strong>
+  </footer>
+  <div id="mapOverlay" class="hidden">
+    <canvas id="bigmap" width="1040" height="600"></canvas>
+    <p>VALLEY MAP — amber route, red avalanche closures, lit districts restored · press M to close</p>
+  </div>
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="world.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
