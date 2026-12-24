@@ -106,13 +106,30 @@ function drawGround(ctx) {
     ctx.strokeStyle = "#e8f1fa"; ctx.lineWidth = 3 * G.zoom; ctx.setLineDash([16, 14]); ctx.stroke(); ctx.setLineDash([]);
   }
 }
+function nearCam(x, y, r) { return Math.hypot(x - G.cam.x, y - G.cam.y) < (r || 950); }
 function drawRoute(ctx) {
   const m = G.missions[G.missionIdx]; if (!m) return;
   const from = project(G.player.x, G.player.y, 2), to = project(m.x, m.y, 2);
-  const mid = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - 60];
-  ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.quadraticCurveTo(mid[0], mid[1], to[0], to[1]);
-  ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
-  ctx.lineDashOffset = -G.time * 40; ctx.stroke(); ctx.setLineDash([]);
+  const mid = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - 40];
+  const path = () => { ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.quadraticCurveTo(mid[0], mid[1], to[0], to[1]); };
+  ctx.lineCap = "round";
+  path(); ctx.strokeStyle = "rgba(255,140,40,.38)"; ctx.lineWidth = 26; ctx.stroke();
+  path(); ctx.strokeStyle = "rgba(255,179,71,.85)"; ctx.lineWidth = 13; ctx.stroke();
+  path(); ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 5; ctx.setLineDash([20, 16]);
+  ctx.lineDashOffset = -G.time * 70; ctx.stroke(); ctx.setLineDash([]);
+  // chevrons marching toward the objective along the band
+  for (let i = 1; i <= 7; i++) {
+    const t = ((i / 8) + (G.time * .12) % .125) % 1;
+    const qx = (1-t)*(1-t)*from[0] + 2*(1-t)*t*mid[0] + t*t*to[0];
+    const qy = (1-t)*(1-t)*from[1] + 2*(1-t)*t*mid[1] + t*t*to[1];
+    const dx = 2*(1-t)*(mid[0]-from[0]) + 2*t*(to[0]-mid[0]);
+    const dy = 2*(1-t)*(mid[1]-from[1]) + 2*t*(to[1]-mid[1]);
+    const a = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(qx, qy); ctx.rotate(a);
+    ctx.fillStyle = "#ff8c42"; ctx.beginPath();
+    ctx.moveTo(13, 0); ctx.lineTo(-9, -11); ctx.lineTo(-4, 0); ctx.lineTo(-9, 11); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   const pulse = 16 + Math.sin(G.time * 4) * 5;
   ctx.beginPath(); ctx.ellipse(to[0], to[1], pulse, pulse * .45, 0, 0, 7);
   ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 4; ctx.stroke();
@@ -136,28 +153,62 @@ function drawTree(ctx, t) {
   }
 }
 function drawVehicle(ctx, v) {
-  const p = project(v.x, v.y, 0), s = G.zoom;
-  ctx.fillStyle = "rgba(20,40,70,.35)"; ctx.beginPath(); ctx.ellipse(p[0], p[1] + 4, 44*s, 15*s, 0, 0, 7); ctx.fill();
-  const face = box(ctx, v.x, v.y, 74, 40, 26, shade(v.color, -26), v.color, shade(v.color, 14));
-  ctx.fillStyle = v.stripe; ctx.fillRect(face.d[0] + 4, face.d[1] - 16*s, (face.c[0]-face.d[0]) - 8, 7*s);
-  box(ctx, v.x - 4, v.y, 38, 34, 46, "#22364e", "#2e4a68", shade(v.color, 6));
-  ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(face.c[0] - 3, face.c[1] - 12*s, 4.5*s, 0, 7); ctx.fill();
-  if (v.id === "ambulance") { ctx.fillStyle = "#e63946"; ctx.font = `bold ${22*s}px Trebuchet MS`; ctx.textAlign = "center"; ctx.fillText("+", p[0], p[1] - 18*s); }
-  if (G.vehicle !== v) label(ctx, v.name, p[0], p[1] - 78*s, "#c9def2");
+  const p = project(v.x, v.y, 0), s = G.zoom, hero = (G.vehicle === v) || nearCam(v.x, v.y, 330);
+  // headlight cone + snow spray: motion and direction read at a glance
+  const grad = ctx.createLinearGradient(p[0], p[1] - 20*s, p[0] + 230*s, p[1] + 46*s);
+  grad.addColorStop(0, "rgba(255,233,168,.55)"); grad.addColorStop(1, "rgba(255,233,168,0)");
+  poly(ctx, [[p[0]+34*s,p[1]-26*s],[p[0]+250*s,p[1]+6*s],[p[0]+250*s,p[1]+86*s],[p[0]+34*s,p[1]-2*s]], grad);
+  ctx.fillStyle = "rgba(240,248,255,.75)";
+  for (let i = 0; i < 9; i++) { ctx.beginPath();
+    ctx.arc(p[0] - (46 + i * 13)*s, p[1] + 8*s + Math.sin(G.time * 9 + i) * 5*s, (5 - i * .35)*s, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "rgba(20,40,70,.4)"; ctx.beginPath(); ctx.ellipse(p[0], p[1] + 6, 68*s, 21*s, 0, 0, 7); ctx.fill();
+  const face = box(ctx, v.x, v.y, 116, 60, 30, shade(v.color, -26), v.color, shade(v.color, 16));
+  ctx.fillStyle = v.stripe; ctx.fillRect(face.d[0] + 6, face.d[1] - 20*s, (face.c[0]-face.d[0]) - 12, 10*s);
+  box(ctx, v.x - 10, v.y, 56, 50, 52, "#16283d", "#33506e", shade(v.color, 8));
+  ctx.fillStyle = "#111"; // wheels
+  for (const dx of [-38, 34]) { ctx.beginPath(); ctx.arc(p[0] + dx*s, p[1] + 2*s, 13*s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c9def2"; ctx.beginPath(); ctx.arc(p[0] + dx*s, p[1] + 2*s, 5.5*s, 0, 7); ctx.fill(); ctx.fillStyle = "#111"; }
+  ctx.fillStyle = "#ffe9a8";
+  for (const dy of [-18, -4]) { ctx.beginPath(); ctx.arc(face.c[0] - 4, face.c[1] + dy*s, 7*s, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#ff4757"; ctx.beginPath(); ctx.arc(p[0] - 6*s, p[1] - 74*s, 7*s, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,71,87,.3)"; ctx.beginPath(); ctx.arc(p[0] - 6*s, p[1] - 74*s, 17*s, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = `bold ${14*s}px Trebuchet MS`; ctx.textAlign = "center";
+  ctx.fillText(v.id === "ambulance" ? "+" : "RESCUE", p[0] + 18*s, p[1] - 24*s);
+  if (hero) label(ctx, v.name.toUpperCase(), p[0], p[1] - 104*s, "#ffd98a");
 }
 function drawPlayer(ctx) {
-  if (G.vehicle) return;
   const p = project(G.player.x, G.player.y, 0), s = G.zoom;
-  const bob = G.moving ? Math.abs(Math.sin(G.time * 11)) * 4 : 0;
-  ctx.fillStyle = "rgba(20,40,70,.4)"; ctx.beginPath(); ctx.ellipse(p[0], p[1] + 3, 17*s, 6*s, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#22364e";
-  ctx.fillRect(p[0] - 9*s, p[1] - 22*s - bob, 7*s, 22*s); ctx.fillRect(p[0] + 2*s, p[1] - 22*s + bob*.6, 7*s, 22*s);
-  ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.roundRect(p[0] - 13*s, p[1] - 52*s - bob, 26*s, 34*s, 8*s); ctx.fill();
-  ctx.fillStyle = "#ffd98a"; ctx.fillRect(p[0] - 13*s, p[1] - 34*s - bob, 26*s, 5*s);
-  ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(p[0], p[1] - 62*s - bob, 10.5*s, 0, 7); ctx.fill();
-  ctx.fillStyle = "#27435f"; ctx.beginPath(); ctx.arc(p[0], p[1] - 66*s - bob, 11*s, Math.PI, 0); ctx.fill();
-  ctx.fillRect(p[0] - 12*s, p[1] - 67*s - bob, 24*s, 4*s);
-  label(ctx, "RESCUE CAPTAIN", p[0], p[1] - 92*s, "#ffffff");
+  if (G.vehicle) { // captain visible in the cab, not vanished
+    ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.roundRect(p[0] - 20*s, p[1] - 82*s, 24*s, 28*s, 8*s); ctx.fill();
+    ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(p[0] - 8*s, p[1] - 92*s, 11*s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#27435f"; ctx.beginPath(); ctx.arc(p[0] - 8*s, p[1] - 96*s, 12*s, Math.PI, 0); ctx.fill();
+    return;
+  }
+  const bob = G.moving ? Math.abs(Math.sin(G.time * 11)) * 7 : Math.sin(G.time * 2.2) * 2;
+  const swing = G.moving ? Math.sin(G.time * 11) * 13 : 0;
+  // lantern glow + amber ground ring so the hero pops from the snow
+  ctx.fillStyle = "rgba(255,217,138,.32)"; ctx.beginPath(); ctx.arc(p[0] + 34*s, p[1] - 66*s, 46*s, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 5*s; ctx.beginPath();
+  ctx.ellipse(p[0], p[1] + 5*s, 38*s, 13*s, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = "rgba(20,40,70,.45)"; ctx.beginPath(); ctx.ellipse(p[0], p[1] + 5*s, 32*s, 10*s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#16283d"; // legs mid-stride
+  ctx.save(); ctx.translate(p[0] - 11*s, p[1] - 44*s); ctx.rotate(swing * .012);
+  ctx.fillRect(-8*s, 0, 15*s, 46*s); ctx.restore();
+  ctx.save(); ctx.translate(p[0] + 11*s, p[1] - 44*s); ctx.rotate(-swing * .012);
+  ctx.fillRect(-7*s, 0, 15*s, 46*s); ctx.restore();
+  ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.roundRect(p[0] - 27*s, p[1] - 112*s - bob, 54*s, 72*s, 15*s); ctx.fill();
+  ctx.fillStyle = "#ffd98a"; ctx.fillRect(p[0] - 27*s, p[1] - 76*s - bob, 54*s, 10*s);
+  ctx.fillStyle = "#fff"; ctx.font = `bold ${17*s}px Trebuchet MS`; ctx.textAlign = "center";
+  ctx.fillText("✚", p[0], p[1] - 88*s - bob);
+  ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 13*s; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(p[0] - 24*s, p[1] - 100*s - bob); ctx.lineTo(p[0] - 42*s, p[1] - 58*s + swing*.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p[0] + 24*s, p[1] - 100*s - bob); ctx.lineTo(p[0] + 38*s, p[1] - 66*s - bob); ctx.stroke();
+  ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(p[0] + 40*s, p[1] - 60*s - bob, 11*s, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(p[0], p[1] - 132*s - bob, 22*s, 0, 7); ctx.fill();
+  ctx.fillStyle = "#27435f"; ctx.beginPath(); ctx.arc(p[0], p[1] - 140*s - bob, 23*s, Math.PI, 0); ctx.fill();
+  ctx.fillRect(p[0] - 25*s, p[1] - 142*s - bob, 50*s, 8*s);
+  ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(p[0], p[1] - 158*s - bob, 7*s, 0, 7); ctx.fill();
+  label(ctx, "★ RESCUE CAPTAIN", p[0], p[1] - 182*s, "#ffffff");
 }
 function drawLandmark(ctx, lm) {
   const p = project(lm.x, lm.y, 0), s = G.zoom;
@@ -209,7 +260,7 @@ function drawLandmark(ctx, lm) {
   } else if (lm.kind === "pass") {
     for (let i = 0; i < 5; i++) box(ctx, lm.x - 70 + i * 36, lm.y + (i % 2) * 26, 40, 34, 26 + (i % 3) * 14, "#dfeaf6", "#ffffff", "#cfe0f2");
   }
-  label(ctx, lm.name.toUpperCase(), p[0], p[1] - (lm.kind === "castle" ? 250 : lm.kind === "lighthouse" ? 252 : 168) * s, "#ffffff");
+  if (nearCam(lm.x, lm.y, 820)) label(ctx, lm.name.toUpperCase(), p[0], p[1] - (lm.kind === "castle" ? 250 : lm.kind === "lighthouse" ? 252 : 168) * s, "#ffffff");
 }
 function drawBoat(ctx, boat) {
   const p = project(boat.x, boat.y, 0), s = G.zoom;
@@ -245,7 +296,7 @@ function drawBoat(ctx, boat) {
   ctx.strokeStyle = "#22364e"; ctx.lineWidth = 2.5*s; ctx.beginPath();
   ctx.moveTo(p[0] - 50*s, p[1] - 24*s); ctx.lineTo(p[0] - 50*s, p[1] - 40*s); ctx.stroke();
   ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(p[0] - 50*s, p[1] - 42*s, 5*s, 0, 7); ctx.fill();
-  label(ctx, boat.name.toUpperCase(), p[0], p[1] - 122*s, "#c9def2");
+  if (nearCam(boat.x, boat.y, 700)) label(ctx, boat.name.toUpperCase(), p[0], p[1] - 122*s, "#c9def2");
 }
 function drawHeli(ctx) {
   const m = G.missions[G.missionIdx]; if (!m) return;
@@ -281,25 +332,47 @@ function drawSnow(ctx) {
   }
   if (G.storm >= 4) { ctx.fillStyle = "rgba(190,215,245,.14)"; ctx.fillRect(0, 0, 1280, 720); }
 }
+function drawTrialGates(ctx) {
+  TRIAL_GATES.forEach((g, i) => {
+    if (!nearCam(g.x, g.y, 1250)) return;
+    const p = project(g.x, g.y, 0), s = G.zoom, next = i === (G.trialGate % TRIAL_GATES.length);
+    ctx.strokeStyle = next ? "#7fe0a8" : "rgba(127,224,168,.4)"; ctx.lineWidth = next ? 8 : 4;
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], 62*s, 26*s, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = next ? "#eafff1" : "rgba(255,255,255,.35)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(p[0], p[1] - 58*s, 44*s, 58*s, 0, 0, 7); ctx.stroke();
+    if (next) { const grad = ctx.createLinearGradient(p[0], p[1] - 240*s, p[0], p[1]);
+      grad.addColorStop(0, "rgba(127,224,168,0)"); grad.addColorStop(1, "rgba(127,224,168,.5)");
+      ctx.fillStyle = grad; ctx.fillRect(p[0] - 16*s, p[1] - 240*s, 32*s, 240*s);
+      label(ctx, `⏱ TRIAL GATE ${i + 1}/8`, p[0], p[1] - 140*s, "#7fe0a8"); }
+  });
+  for (const fx of (G.crewFx || [])) { // crew ability shockwave rings
+    const p = project(fx.x, fx.y, 0), t = 1 - fx.ttl / fx.max;
+    ctx.strokeStyle = fx.color; ctx.globalAlpha = 1 - t; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], 40 + t * 260, (40 + t * 260) * .42, 0, 0, 7); ctx.stroke();
+    ctx.globalAlpha = 1; label(ctx, fx.text, p[0], p[1] - 90 - t * 50, fx.color);
+  }
+}
 function drawScene(ctx) {
-  drawBackdrop(ctx); drawGround(ctx); drawRoute(ctx);
+  drawBackdrop(ctx); drawGround(ctx);
   const items = [];
-  for (const h of HOUSES) items.push({ y: h.x + h.y, fn: () => {
-    const f = box(ctx, h.x, h.y, h.w, h.h, h.z, shade(h.wall, -24), h.wall, h.roof);
+  for (const h of HOUSES) if (nearCam(h.x, h.y, 1150)) items.push({ y: h.x + h.y, fn: () => {
+    const f = box(ctx, h.x, h.y, h.w * .86, h.h * .86, h.z * .86, shade(h.wall, -24), h.wall, h.roof);
     windows(ctx, f, G.power[h.district], h.seed);
   }});
-  for (const t of TREES) items.push({ y: t.x + t.y, fn: () => drawTree(ctx, t) });
+  for (const t of TREES) if (nearCam(t.x, t.y, 1150)) items.push({ y: t.x + t.y, fn: () => drawTree(ctx, t) });
   for (const st of STALLS) items.push({ y: st.x + st.y, fn: () => {
     const f = box(ctx, st.x, st.y, 36, 30, 26, shade(st.c, -30), st.c, "#f4f7fa");
     ctx.fillStyle = "#ffd98a"; ctx.fillRect(f.d[0] + 3, f.d[1] - 14, f.c[0] - f.d[0] - 6, 5);
   }});
   for (const lm of LANDMARKS) items.push({ y: lm.x + lm.y + 30, fn: () => drawLandmark(ctx, lm) });
   for (const boat of BOATS) items.push({ y: boat.x + boat.y + 20, fn: () => drawBoat(ctx, boat) });
-  for (const v of VEHICLES) items.push({ y: v.x + v.y + 40, fn: () => drawVehicle(ctx, v) });
-  for (const c of COLLECTIBLES) if (!c.taken) items.push({ y: c.x + c.y, fn: () => {
-    const p = project(c.x, c.y, 16 + Math.sin(G.time * 3 + c.x) * 5);
-    ctx.fillStyle = "#c0392b"; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18);
-    ctx.fillStyle = "#ffd98a"; ctx.fillRect(p[0] - 2, p[1] - 9, 4, 18); ctx.fillRect(p[0] - 9, p[1] - 2, 18, 4);
+  for (const v of VEHICLES) if (nearCam(v.x, v.y, 1150)) items.push({ y: v.x + v.y + 5000, fn: () => drawVehicle(ctx, v) });
+  for (const c of COLLECTIBLES) if (!c.taken && nearCam(c.x, c.y, 1100)) items.push({ y: c.x + c.y, fn: () => {
+    const p = project(c.x, c.y, 30 + Math.sin(G.time * 3 + c.x) * 7), s = G.zoom;
+    ctx.fillStyle = "rgba(255,217,138,.35)"; ctx.beginPath(); ctx.arc(p[0], p[1], 30*s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c0392b"; ctx.fillRect(p[0] - 17*s, p[1] - 17*s, 34*s, 34*s);
+    ctx.fillStyle = "#ffd98a"; ctx.fillRect(p[0] - 4*s, p[1] - 17*s, 8*s, 34*s); ctx.fillRect(p[0] - 17*s, p[1] - 4*s, 34*s, 8*s);
+    ctx.font = `${18*s}px Trebuchet MS`; ctx.textAlign = "center"; ctx.fillText("🎁", p[0], p[1] - 26*s);
   }});
   for (const l of LAMPS) items.push({ y: l.x + l.y, fn: () => {
     const p = project(l.x, l.y, 0), s = G.zoom;
@@ -308,8 +381,9 @@ function drawScene(ctx) {
     ctx.fillStyle = "rgba(255,217,138,.28)"; ctx.beginPath(); ctx.arc(p[0], p[1] - 50*s, 17*s, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(p[0], p[1] - 50*s, 5*s, 0, 7); ctx.fill();
   }});
-  items.push({ y: G.player.x + G.player.y + 60, fn: () => drawPlayer(ctx) });
+  items.push({ y: G.player.x + G.player.y + 6000, fn: () => drawPlayer(ctx) });
   items.sort((a, b) => a.y - b.y).forEach(it => it.fn());
+  drawRoute(ctx); drawTrialGates(ctx); // nav overlay above rooftops: never hidden
   drawClosures(ctx); drawHeli(ctx); drawSnow(ctx);
 }
 function mapPoint(x, y, w, h) { return [x / WORLD.w * w, y / WORLD.h * h]; }

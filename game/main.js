@@ -7,7 +7,25 @@ const G = {
   player: { x: 1080, y: 940, vx: 0, vy: 0 }, vehicle: null, moving: false,
   cam: { x: 1150, y: 900 }, power: { market: false, harbor: false, castle: true, station: true, pine: false },
   score: 0, parcels: 0, upgrades: 0, keys: {}, mapOpen: false, radioIdx: 0, trialGate: 0, trialStart: 0,
+  crewCd: [0, 0, 0], crewFx: [], boostUntil: 0, trialBest: 0,
 };
+const CREW = [
+  { name: "Plow Crew", cd: 18, color: "#ffb347", text: "⛏ PLOW CREW — route cleared, speed boost!" },
+  { name: "Medic Team", cd: 24, color: "#ff7b6b", text: "✚ MEDIC TEAM — survivors stabilised +150" },
+  { name: "Power Crew", cd: 35, color: "#7fd4ff", text: "⚡ POWER CREW — district relit!" },
+];
+function useCrew(i) {
+  if (G.crewCd[i] > 0) { toast(`${CREW[i].name} recharging — ${Math.ceil(G.crewCd[i])}s`); return; }
+  G.crewCd[i] = CREW[i].cd;
+  G.crewFx.push({ x: G.player.x, y: G.player.y, ttl: 1.6, max: 1.6, color: CREW[i].color, text: CREW[i].text });
+  if (i === 0) { G.boostUntil = G.time + 8; G.score += 40; }
+  if (i === 1) { G.score += 150; const m = G.missions[G.missionIdx];
+    if (m && Math.hypot(G.player.x - m.x, G.player.y - m.y) < 420) G.score += 100; }
+  if (i === 2) { const dark = DISTRICTS.find(d => !G.power[d.id]);
+    if (dark) { G.power[dark.id] = true; showBanner("DISTRICT RESTORED ⚡", `${dark.name} relit by the Power Crew`); }
+    else G.score += 200; }
+  toast(CREW[i].text); beep(740 + i * 160, .22); saveGame(); refreshHud();
+}
 const $ = id => document.getElementById(id);
 const view = $("view"), vctx = view.getContext("2d");
 function saveGame() {
@@ -63,6 +81,17 @@ function refreshHud() {
   $("modeLabel").textContent = G.vehicle
     ? `DRIVING · ${G.vehicle.name} · garage upgrades ${G.upgrades}`
     : "ON FOOT · Rescue Captain";
+  CREW.forEach((c, i) => { const el = $("crew" + (i + 1)); if (!el) return;
+    el.classList.toggle("cooling", G.crewCd[i] > 0);
+    el.querySelector("i").style.width = `${100 - (G.crewCd[i] / c.cd) * 100}%`;
+    el.querySelector("span").textContent = G.crewCd[i] > 0
+      ? `${["⛏ Plow Crew","✚ Medic Team","⚡ Power Crew"][i]} ${Math.ceil(G.crewCd[i])}s`
+      : ["⛏ Plow Crew","✚ Medic Team","⚡ Power Crew"][i] + " READY"; });
+  const gateN = (G.trialGate % TRIAL_GATES.length) + 1;
+  $("trialLabel").textContent = `⏱ gate ${gateN}/8` + (G.trialBest ? ` · best ${G.trialBest.toFixed(1)}s` : "");
+  $("trialText").textContent = G.trialGate > 0
+    ? `Ice time trial running: ${Math.max(0, G.time - G.trialStart).toFixed(1)}s — chase gate ${gateN} (green beam)`
+    : "Ice time trial: drive/walk through the green gate to start the clock";
 }
 function completeMission() {
   const m = G.missions[G.missionIdx]; if (!m) return;
@@ -102,6 +131,10 @@ function garageUpgrade() {
 }
 function update(dt) {
   G.time += dt;
+  let hudDirty = false;
+  G.crewCd = G.crewCd.map(v => { const n = Math.max(0, v - dt); if (Math.ceil(n) !== Math.ceil(v)) hudDirty = true; return n; });
+  G.crewFx = G.crewFx.filter(fx => (fx.ttl -= dt) > 0);
+  if (hudDirty || G.trialGate > 0) refreshHud();
   const k = G.keys;
   let ix = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0);
   let iy = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
@@ -110,7 +143,7 @@ function update(dt) {
   const len = Math.hypot(wx, wy) || 1;
   G.moving = !!(ix || iy);
   if (G.vehicle) {
-    const v = G.vehicle, top = v.speed * (1 + G.upgrades * .12);
+    const v = G.vehicle, top = v.speed * (1 + G.upgrades * .12) * (G.time < G.boostUntil ? 1.45 : 1);
     v.vx = (v.vx || 0) + (wx / len) * top * 2.2 * dt * (G.moving ? 1 : 0);
     v.vy = (v.vy || 0) + (wy / len) * top * 2.2 * dt * (G.moving ? 1 : 0);
     const damp = Math.pow(1 - v.grip * .86, dt * 3);
@@ -121,7 +154,7 @@ function update(dt) {
     v.y = Math.max(60, Math.min(WORLD.h - 60, v.y + v.vy * dt));
     G.player.x = v.x; G.player.y = v.y;
   } else if (G.moving) {
-    const speed = (k.shift ? 300 : 185);
+    const speed = (k.shift ? 300 : 185) * (G.time < G.boostUntil ? 1.5 : 1);
     G.player.x = Math.max(40, Math.min(WORLD.w - 40, G.player.x + wx / len * speed * dt));
     G.player.y = Math.max(40, Math.min(WORLD.h - 40, G.player.y + wy / len * speed * dt));
   }
@@ -129,11 +162,15 @@ function update(dt) {
     c.taken = true; G.parcels++; G.score += 25; toast(`Gift parcel ${G.parcels} / 24 collected`); beep(1046, .15); refreshHud();
   }
   const gate = TRIAL_GATES[G.trialGate % TRIAL_GATES.length];
-  if (Math.hypot(G.player.x - gate.x, G.player.y - gate.y) < 90) {
-    if (G.trialGate > 0 && G.trialGate % TRIAL_GATES.length === 0)
-      toast(`Ice time trial lap: ${((G.time - G.trialStart)).toFixed(1)}s — 8 gates, valley-wide`);
-    if (G.trialGate % TRIAL_GATES.length === 0) G.trialStart = G.time;
-    G.trialGate++;
+  if (Math.hypot(G.player.x - gate.x, G.player.y - gate.y) < 95) {
+    if (G.trialGate > 0 && G.trialGate % TRIAL_GATES.length === 0) {
+      const lap = G.time - G.trialStart;
+      if (!G.trialBest || lap < G.trialBest) G.trialBest = lap;
+      G.score += 300; toast(`⏱ Ice time trial lap ${lap.toFixed(1)}s — best ${G.trialBest.toFixed(1)}s +300`);
+      showBanner("TIME TRIAL LAP ⏱", `${lap.toFixed(1)}s over 8 valley gates`);
+    } else if (G.trialGate % TRIAL_GATES.length === 0) { G.trialStart = G.time; toast("⏱ Time trial started — gate 2 next!"); }
+    else toast(`⏱ Gate ${(G.trialGate % TRIAL_GATES.length) + 1}/8 — ${(G.time - G.trialStart).toFixed(1)}s`);
+    G.trialGate++; refreshHud();
   }
   const focus = G.vehicle || G.player;
   G.cam.x += (focus.x - G.cam.x) * Math.min(1, dt * 3.2);
@@ -158,6 +195,7 @@ function frame(ts) {
 addEventListener("keydown", e => {
   const key = e.key.toLowerCase(); G.keys[key] = true;
   if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) e.preventDefault();
+  if (key === "1" || key === "2" || key === "3") useCrew(Number(key) - 1);
   if (key === "e") toggleVehicle();
   if (key === "f") completeMission();
   if (key === "g") garageUpgrade();
@@ -170,18 +208,21 @@ function applyCapturePreset() {
   const q = new URLSearchParams(location.search).get("capture");
   if (!q) { loadGame(); return; }
   const presets = {
-    market: { px: 980, py: 1040, cam: [1150, 900], storm: 2, mission: 0, vehicle: null,
-      power: { market: false, harbor: false, castle: true, station: true, pine: false } },
-    harbor: { px: 1980, py: 1260, cam: [2100, 1340], storm: 4, mission: 12, vehicle: "utility",
+    market: { px: 1035, py: 985, cam: [1180, 880], zoom: 1.45, storm: 2, mission: 0, vehicle: null, park: [["suv", 1010, 1110], ["ambulance", 680, 1320], ["plow", 620, 1420], ["sled", 1520, 640]], trialGate: 0,
       power: { market: true, harbor: false, castle: true, station: true, pine: false } },
-    castle: { px: 760, py: 560, cam: [660, 430], storm: 3, mission: 20, vehicle: "suv",
+    harbor: { px: 1930, py: 1230, cam: [2030, 1310], zoom: 1.28, storm: 4, mission: 11, vehicle: "utility", trialGate: 2,
+      power: { market: true, harbor: false, castle: true, station: true, pine: false } },
+    castle: { px: 730, py: 540, cam: [680, 470], zoom: 1.15, storm: 3, mission: 17, vehicle: "suv", trialGate: 6,
       power: { market: true, harbor: true, castle: true, station: true, pine: false }, banner: true },
-    map: { px: 1240, py: 800, cam: [1240, 800], storm: 3, mission: 8, vehicle: null, map: true,
+    map: { px: 1035, py: 985, cam: [1120, 905], zoom: 1.2, storm: 3, mission: 0, vehicle: null, map: true, trialGate: 1,
       power: { market: true, harbor: false, castle: true, station: true, pine: true } },
   };
   const p = presets[q]; if (!p) { loadGame(); return; }
-  G.player.x = p.px; G.player.y = p.py; G.cam.x = p.cam[0]; G.cam.y = p.cam[1];
+  G.player.x = p.px; G.player.y = p.py; G.cam.x = p.cam[0]; G.cam.y = p.cam[1]; G.zoom = p.zoom || 1;
   G.storm = p.storm; G.missionIdx = p.mission; G.power = p.power; G.score = 1450; G.parcels = 9; G.upgrades = 2;
+  G.trialGate = p.trialGate || 0; G.trialStart = -42; G.trialBest = 96.4; G.crewCd = [0, 9, 0];
+  if (p.park) for (const [id, x, y] of p.park) { const v = VEHICLES.find(v2 => v2.id === id); v.x = x; v.y = y; }
+  G.crewFx.push({ x: p.px, y: p.py, ttl: 1.45, max: 1.6, color: "#ffb347", text: "⛏ PLOW CREW READY" });
   if (p.vehicle) { G.vehicle = VEHICLES.find(v => v.id === p.vehicle);
     G.vehicle.x = p.px; G.vehicle.y = p.py; G.player.x = p.px; G.player.y = p.py; }
   if (p.banner) showBanner("DISTRICT RESTORED ⚡", "Castle Heights lights are back on — 4 of 5 districts lit");

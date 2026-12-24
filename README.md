@@ -6,7 +6,8 @@
 
 **FROSTLINE — Christmas Emergency: 36 rescue missions, 5-level storm severity,
 Ingrid Weiss dispatch, Eagle-7 air support, avalanche roadblocks, 6 vehicles,
-district power restoration, time trials, garages, saves.**
+district power restoration, crew abilities (1/2/3), time-trial gates,
+gift parcels, garages, saves.**
 
 A blizzard has cut the Kaltbrunn valley off on Christmas Eve. You are the
 mountain rescue captain: walk or drive the snowbound valley — Christmas
@@ -36,13 +37,16 @@ node serve.ts
 | Shift | Sprint |
 | E | Enter / leave one of 6 rescue vehicles |
 | F | Rescue / repair at the objective |
+| 1 / 2 / 3 | Crew abilities: Plow Crew speed boost, Medic Team score, Power Crew relights a district (cooldowns in HUD) |
 | M | Full valley map (route, closures, districts) |
 | G | Garage upgrade at the Rescue Garage |
 | Mouse wheel | Zoom |
 | R | Reset save |
 
 Progress (tasks, district power, score, parcels, upgrades) saves to
-localStorage. Screenshot presets: `?capture=market|harbor|castle|map`.
+localStorage. Follow the thick amber route band to each objective; chase the
+8 glowing time-trial gates in order for a lap time; collect 24 gift parcels.
+Screenshot presets: `?capture=market|harbor|castle|map`.
 
 ## Layout
 
