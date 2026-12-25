@@ -4,12 +4,9 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/qingwaUU/frostline-christmas-emergency/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/qingwaUU/frostline-christmas-emergency/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-**FROSTLINE — Christmas Emergency: living open-world valley under the aurora —
-48 lantern villagers roaming the roads, Eagle-7 winch rescues (H), dynamic
-avalanche events, combo ×5 good-deed chains, 36 rescue missions, 5-level
-storm severity, Ingrid Weiss dispatch, 6 vehicles, district power
-restoration, crew abilities (1/2/3), time-trial gates, gift parcels,
-garages, saves.**
+**FROSTLINE — Christmas Emergency: aurora valley · 48 lantern villagers ·
+Eagle-7 winch rescues · dynamic avalanches · combo ×5 chains · 36 missions ·
+5-level storm · 6 vehicles · district power · time trials**
 
 A blizzard has cut the Kaltbrunn valley off on Christmas Eve — under a
 breathing aurora. You are the mountain rescue captain in a **living valley**:
