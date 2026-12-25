@@ -8,7 +8,34 @@ const G = {
   cam: { x: 1150, y: 900 }, power: { market: false, harbor: false, castle: true, station: true, pine: false },
   score: 0, parcels: 0, upgrades: 0, keys: {}, mapOpen: false, radioIdx: 0, trialGate: 0, trialStart: 0,
   crewCd: [0, 0, 0], crewFx: [], boostUntil: 0, trialBest: 0,
+  combo: 1, comboUntil: 0, greeted: 0, winchCd: 0, winchUntil: 0,
+  avalancheIn: 38, avalancheIdx: 0, avalancheFx: 0, shake: 0,
 };
+// Chain good deeds (task, parcel, gate, greeting, winch) inside the
+// combo window and every score payout multiplies up to ×5.
+function bumpCombo() {
+  G.combo = G.time < G.comboUntil ? Math.min(5, G.combo + 1) : 1;
+  G.comboUntil = G.time + COMBO_WINDOW;
+  if (G.combo > 1) toast(`🔥 COMBO ×${G.combo} — next good deed pays ×${G.combo}`);
+}
+function award(points) { const paid = points * G.combo; G.score += paid; return paid; }
+// Eagle-7 winch: press H near the objective (or any villager) and the
+// helicopter lowers its cable and lifts a survivor clear of the drifts.
+function callWinch() {
+  if (G.winchCd > 0) { toast(`Eagle-7 winch recharging — ${Math.ceil(G.winchCd)}s`); return; }
+  const m = G.missions[G.missionIdx];
+  const nearTask = m && Math.hypot(G.player.x - m.x, G.player.y - m.y) < 340;
+  const nearFolk = VILLAGERS.some(v => Math.hypot(G.player.x - v.x, G.player.y - v.y) < 260);
+  if (!nearTask && !nearFolk) { toast("Eagle-7: get closer to the objective or a villager for a winch lift"); return; }
+  G.winchCd = 30; G.winchUntil = G.time + 4;
+  bumpCombo();
+  const paid = award(120);
+  G.crewFx.push({ x: G.player.x, y: G.player.y, ttl: 1.6, max: 1.6, color: "#7fe0a8",
+    text: `🚁 EAGLE-7 WINCH RESCUE +${paid}` });
+  toast(`🚁 Eagle-7 winch rescue +${paid} — survivor lifted clear`);
+  beep(659, .2); setTimeout(() => beep(988, .3), 160);
+  saveGame(); refreshHud();
+}
 const CREW = [
   { name: "Plow Crew", cd: 18, color: "#ffb347", text: "⛏ PLOW CREW — route cleared, speed boost!" },
   { name: "Medic Team", cd: 24, color: "#ff7b6b", text: "✚ MEDIC TEAM — survivors stabilised +150" },
@@ -89,6 +116,15 @@ function refreshHud() {
       : ["⛏ Plow Crew","✚ Medic Team","⚡ Power Crew"][i] + " READY"; });
   const gateN = (G.trialGate % TRIAL_GATES.length) + 1;
   $("trialLabel").textContent = `⏱ gate ${gateN}/8` + (G.trialBest ? ` · best ${G.trialBest.toFixed(1)}s` : "");
+  const comboLeft = Math.max(0, G.comboUntil - G.time);
+  $("comboLabel").textContent = G.combo > 1 && comboLeft > 0
+    ? `🔥 COMBO ×${G.combo} · ${Math.min(20, comboLeft).toFixed(0)}s to chain`
+    : "🔥 COMBO ×1 — chain good deeds";
+  $("villagerLabel").textContent = `👥 48 villagers · ${G.greeted} greeted`;
+  const av = AVALANCHE_SPOTS[G.avalancheIdx % AVALANCHE_SPOTS.length];
+  $("avalancheLabel").textContent = G.avalancheFx > 0
+    ? `⛔ AVALANCHE — ${av.name} buried!`
+    : `⛔ avalanche ${Math.ceil(G.avalancheIn)}s`;
   $("trialText").textContent = G.trialGate > 0
     ? `Ice time trial running: ${Math.max(0, G.time - G.trialStart).toFixed(1)}s — chase gate ${gateN} (green beam)`
     : "Ice time trial: drive/walk through the green gate to start the clock";
@@ -97,7 +133,8 @@ function completeMission() {
   const m = G.missions[G.missionIdx]; if (!m) return;
   const d = Math.hypot(G.player.x - m.x, G.player.y - m.y);
   if (d > 130) { toast(`Too far — follow the amber route (${Math.round(d / 4)} m)`); return; }
-  G.score += m.reward * G.storm;
+  bumpCombo();
+  const paidTask = award(m.reward * G.storm);
   if (m.kind === "power" || G.missionIdx % 7 === 6) {
     if (!G.power[m.district]) {
       G.power[m.district] = true;
@@ -110,7 +147,7 @@ function completeMission() {
   G.radioIdx = (G.radioIdx + 1) % RADIO_LINES.length;
   $("radioText").textContent = "“" + RADIO_LINES[G.radioIdx] + "”";
   beep(880, .25); setTimeout(() => beep(1174, .35), 140);
-  toast(`Task complete +${m.reward * G.storm} · ${Math.min(G.missionIdx + 1, 36)} / 36`);
+  toast(`Task complete +${paidTask} (combo ×${G.combo}) · ${Math.min(G.missionIdx + 1, 36)} / 36`);
   saveGame(); refreshHud();
 }
 function toggleVehicle() {
@@ -129,9 +166,49 @@ function garageUpgrade() {
   G.upgrades++; toast(`Garage upgrade ${G.upgrades}: snow tyres + engine tune for all 6 vehicles`);
   beep(659, .2); saveGame(); refreshHud();
 }
+function updateLivingValley(dt) {
+  // villagers walk the roads with lanterns, turning at each junction
+  for (const v of VILLAGERS) {
+    const road = ROADS[v.road];
+    v.t += v.dir * v.speed * dt;
+    if (v.t > 1 || v.t < 0) {
+      v.seg += v.dir;
+      if (v.seg >= road.length - 1) { v.seg = road.length - 2; v.dir = -1; }
+      if (v.seg < 0) { v.seg = 0; v.dir = 1; }
+      v.t = Math.max(0, Math.min(1, v.t));
+    }
+    const a = road[v.seg], b = road[v.seg + 1];
+    v.x = a[0] + (b[0] - a[0]) * v.t + Math.sin(v.phase + G.time) * 14;
+    v.y = a[1] + (b[1] - a[1]) * v.t + Math.cos(v.phase) * 10;
+    if (G.time - v.greeted > 45 && Math.hypot(G.player.x - v.x, G.player.y - v.y) < 78) {
+      v.greeted = G.time; G.greeted++;
+      bumpCombo(); const paid = award(30);
+      toast(`👋 ${v.name}: “Thank you, captain!” +${paid} · ${G.greeted} villagers greeted`);
+      beep(1174, .12); refreshHud();
+    }
+  }
+  // avalanche watch: countdown, slide, shake, rotate to the next pass
+  G.winchCd = Math.max(0, G.winchCd - dt);
+  G.shake = Math.max(0, G.shake - dt * 2.2);
+  if (G.avalancheFx > 0) {
+    G.avalancheFx -= dt;
+    if (G.avalancheFx <= 0) { G.avalancheIdx++; G.avalancheIn = 42; refreshHud(); }
+  } else {
+    G.avalancheIn -= dt;
+    if (G.avalancheIn <= 0) {
+      const spot = AVALANCHE_SPOTS[G.avalancheIdx % AVALANCHE_SPOTS.length];
+      G.avalancheFx = 6; G.shake = 1;
+      showBanner("⛔ AVALANCHE", `${spot.name} is buried — Ingrid reroutes you around it`);
+      $("radioText").textContent = `“Slide at ${spot.name}, captain. Eagle-7 confirms: route around, do not dig.”`;
+      beep(196, .5); refreshHud();
+    }
+  }
+  if (G.combo > 1 && G.time >= G.comboUntil) { G.combo = 1; refreshHud(); }
+}
 function update(dt) {
   G.time += dt;
-  let hudDirty = false;
+  updateLivingValley(dt);
+  let hudDirty = Math.floor(G.time * 2) !== Math.floor((G.time - dt) * 2);
   G.crewCd = G.crewCd.map(v => { const n = Math.max(0, v - dt); if (Math.ceil(n) !== Math.ceil(v)) hudDirty = true; return n; });
   G.crewFx = G.crewFx.filter(fx => (fx.ttl -= dt) > 0);
   if (hudDirty || G.trialGate > 0) refreshHud();
@@ -159,7 +236,8 @@ function update(dt) {
     G.player.y = Math.max(40, Math.min(WORLD.h - 40, G.player.y + wy / len * speed * dt));
   }
   for (const c of COLLECTIBLES) if (!c.taken && Math.hypot(G.player.x - c.x, G.player.y - c.y) < 46) {
-    c.taken = true; G.parcels++; G.score += 25; toast(`Gift parcel ${G.parcels} / 24 collected`); beep(1046, .15); refreshHud();
+    c.taken = true; G.parcels++; bumpCombo(); const paidParcel = award(25);
+    toast(`Gift parcel ${G.parcels} / 24 collected +${paidParcel}`); beep(1046, .15); refreshHud();
   }
   const gate = TRIAL_GATES[G.trialGate % TRIAL_GATES.length];
   if (Math.hypot(G.player.x - gate.x, G.player.y - gate.y) < 95) {
@@ -198,6 +276,7 @@ addEventListener("keydown", e => {
   if (key === "1" || key === "2" || key === "3") useCrew(Number(key) - 1);
   if (key === "e") toggleVehicle();
   if (key === "f") completeMission();
+  if (key === "h") callWinch();
   if (key === "g") garageUpgrade();
   if (key === "m") { G.mapOpen = !G.mapOpen; $("mapOverlay").classList.toggle("hidden", !G.mapOpen); }
   if (key === "r") { localStorage.removeItem(SAVE_KEY); location.reload(); }
@@ -221,6 +300,13 @@ function applyCapturePreset() {
   G.player.x = p.px; G.player.y = p.py; G.cam.x = p.cam[0]; G.cam.y = p.cam[1]; G.zoom = p.zoom || 1;
   G.storm = p.storm; G.missionIdx = p.mission; G.power = p.power; G.score = 1450; G.parcels = 9; G.upgrades = 2;
   G.trialGate = p.trialGate || 0; G.trialStart = -42; G.trialBest = 96.4; G.crewCd = [0, 9, 0];
+  G.combo = 3; G.comboUntil = 14; G.greeted = 17; G.avalancheIn = 24;
+  G.winchUntil = 9999; // Eagle-7 cable down in every capture
+  // gather a lantern procession of villagers near the camera for the shot
+  VILLAGERS.forEach((v, i) => { if (i < 9) {
+    v.x = p.px + Math.cos(i * 2.4) * (150 + i * 26);
+    v.y = p.py + Math.sin(i * 2.4) * (95 + i * 17);
+  }});
   if (p.park) for (const [id, x, y] of p.park) { const v = VEHICLES.find(v2 => v2.id === id); v.x = x; v.y = y; }
   G.crewFx.push({ x: p.px, y: p.py, ttl: 1.45, max: 1.6, color: "#ffb347", text: "⛏ PLOW CREW READY" });
   if (p.vehicle) { G.vehicle = VEHICLES.find(v => v.id === p.vehicle);

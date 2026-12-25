@@ -66,6 +66,24 @@ function drawBackdrop(ctx) {
   sky.addColorStop(0, `rgb(${16-dark*40},${34-dark*30},${66-dark*30})`);
   sky.addColorStop(.55, "#33517a"); sky.addColorStop(1, "#7d9cc0");
   ctx.fillStyle = sky; ctx.fillRect(0, 0, 1280, 720);
+  // aurora borealis: three breathing ribbons over the whole valley
+  for (let band = 0; band < 3; band++) {
+    ctx.beginPath();
+    for (let x = -40; x <= 1320; x += 40) {
+      const y = 58 + band * 34 + Math.sin(x * .006 + G.time * .45 + band * 1.7) * 30
+        + Math.sin(x * .017 - G.time * .3) * 10;
+      x === -40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    for (let x = 1320; x >= -40; x -= 40) {
+      const y = 118 + band * 34 + Math.sin(x * .006 + G.time * .45 + band * 1.7) * 30;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const ag = ctx.createLinearGradient(0, 30, 0, 190);
+    ag.addColorStop(0, ["rgba(80,255,170,.34)","rgba(90,220,255,.24)","rgba(190,140,255,.18)"][band]);
+    ag.addColorStop(1, "rgba(80,255,170,0)");
+    ctx.fillStyle = ag; ctx.fill();
+  }
   ctx.fillStyle = "#f6ecd2"; ctx.beginPath(); ctx.arc(1120, 86, 30, 0, 7); ctx.fill();
   ctx.fillStyle = "rgba(246,236,210,.25)"; ctx.beginPath(); ctx.arc(1120, 86, 52, 0, 7); ctx.fill();
   for (let layer = 0; layer < 3; layer++) {
@@ -82,6 +100,27 @@ function drawBackdrop(ctx) {
       ctx.beginPath(); ctx.moveTo(x - 22, 470 - peak + layer * 60 + 26);
       ctx.lineTo(x, 470 - peak + layer * 60); ctx.lineTo(x + 22, 470 - peak + layer * 60 + 26); ctx.fill();
     }
+  }
+}
+function drawAurora(ctx) {
+  // bright ribbons drawn over the mountain silhouettes so the aurora
+  // reads in the first frame, not just in the sky gradient
+  for (let band = 0; band < 3; band++) {
+    ctx.beginPath();
+    for (let x = -40; x <= 1320; x += 32) {
+      const y = 34 + band * 30 + Math.sin(x * .006 + G.time * .45 + band * 1.7) * 26
+        + Math.sin(x * .017 - G.time * .3) * 9;
+      x === -40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    for (let x = 1320; x >= -40; x -= 32) {
+      const y = 104 + band * 30 + Math.sin(x * .006 + G.time * .45 + band * 1.7) * 26;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const ag = ctx.createLinearGradient(0, 10, 0, 180);
+    ag.addColorStop(0, ["rgba(80,255,170,.50)","rgba(90,220,255,.36)","rgba(190,140,255,.26)"][band]);
+    ag.addColorStop(1, "rgba(80,255,170,0)");
+    ctx.fillStyle = ag; ctx.fill();
   }
 }
 function drawGround(ctx) {
@@ -311,7 +350,46 @@ function drawHeli(ctx) {
   ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4;
   const rot = Math.sin(G.time * 40) * 62 * s;
   ctx.beginPath(); ctx.moveTo(p[0] - rot, p[1] - 24*s); ctx.lineTo(p[0] + rot, p[1] - 24*s); ctx.stroke();
+  if (G.time < G.winchUntil) { // winch cable + survivor on the hook
+    const sway = Math.sin(G.time * 2.2) * 16 * s;
+    const hookY = p[1] + 118 * s + Math.sin(G.time * 1.6) * 10 * s;
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(p[0], p[1] + 14*s); ctx.lineTo(p[0] + sway, hookY); ctx.stroke();
+    ctx.fillStyle = "#e63946"; ctx.beginPath();
+    ctx.roundRect(p[0] + sway - 11*s, hookY, 22*s, 34*s, 7*s); ctx.fill();
+    ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(p[0] + sway, hookY - 8*s, 9*s, 0, 7); ctx.fill();
+    label(ctx, "🚁 WINCH RESCUE", p[0] + sway, hookY + 58*s, "#7fe0a8");
+  }
   label(ctx, "EAGLE-7", p[0], p[1] - 44*s, "#9fd0ff");
+}
+function drawVillager(ctx, v) {
+  const p = project(v.x, v.y, 0), s = G.zoom * .62;
+  const bob = Math.abs(Math.sin(G.time * 7 + v.phase)) * 4 * s;
+  ctx.fillStyle = "rgba(255,217,138,.30)"; ctx.beginPath();
+  ctx.arc(p[0] + 22*s, p[1] - 44*s, 30*s, 0, 7); ctx.fill(); // lantern glow
+  ctx.fillStyle = "rgba(20,40,70,.4)"; ctx.beginPath();
+  ctx.ellipse(p[0], p[1] + 3*s, 20*s, 7*s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = v.coat; ctx.beginPath();
+  ctx.roundRect(p[0] - 16*s, p[1] - 66*s - bob, 32*s, 58*s, 11*s); ctx.fill();
+  ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(p[0], p[1] - 80*s - bob, 14*s, 0, 7); ctx.fill();
+  ctx.fillStyle = "#27435f"; ctx.beginPath(); ctx.arc(p[0], p[1] - 86*s - bob, 15*s, Math.PI, 0); ctx.fill();
+  ctx.strokeStyle = v.coat; ctx.lineWidth = 8*s; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(p[0] + 13*s, p[1] - 56*s - bob);
+  ctx.lineTo(p[0] + 24*s, p[1] - 42*s - bob); ctx.stroke();
+  ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(p[0] + 26*s, p[1] - 40*s - bob, 7*s, 0, 7); ctx.fill();
+  if (nearCam(v.x, v.y, 430)) label(ctx, "🏮 " + v.name, p[0], p[1] - 112*s, "#ffe9c9");
+}
+function drawAvalancheFx(ctx) {
+  if (!(G.avalancheFx > 0)) return;
+  const spot = AVALANCHE_SPOTS[G.avalancheIdx % AVALANCHE_SPOTS.length];
+  const p = project(spot.x, spot.y, 0), s = G.zoom;
+  for (let i = 0; i < 42; i++) {
+    const a = i * 2.399, r = ((G.time * 90 + i * 37) % 210) * s;
+    ctx.fillStyle = `rgba(240,248,255,${.75 - r / (300 * s)})`;
+    ctx.beginPath(); ctx.arc(p[0] + Math.cos(a) * r, p[1] - Math.abs(Math.sin(a)) * r * .55,
+      (7 + (i % 5) * 4) * s, 0, 7); ctx.fill();
+  }
+  label(ctx, "⛔ AVALANCHE — " + spot.name.toUpperCase(), p[0], p[1] - 150*s, "#ff9d8a");
 }
 function drawClosures(ctx) {
   for (const c of CLOSURES) {
@@ -353,7 +431,9 @@ function drawTrialGates(ctx) {
   }
 }
 function drawScene(ctx) {
-  drawBackdrop(ctx); drawGround(ctx);
+  ctx.save();
+  if (G.shake > 0) ctx.translate((Math.random() - .5) * 14 * G.shake, (Math.random() - .5) * 10 * G.shake);
+  drawBackdrop(ctx); drawGround(ctx); drawAurora(ctx);
   const items = [];
   for (const h of HOUSES) if (nearCam(h.x, h.y, 1150)) items.push({ y: h.x + h.y, fn: () => {
     const f = box(ctx, h.x, h.y, h.w * .86, h.h * .86, h.z * .86, shade(h.wall, -24), h.wall, h.roof);
@@ -381,10 +461,13 @@ function drawScene(ctx) {
     ctx.fillStyle = "rgba(255,217,138,.28)"; ctx.beginPath(); ctx.arc(p[0], p[1] - 50*s, 17*s, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(p[0], p[1] - 50*s, 5*s, 0, 7); ctx.fill();
   }});
+  for (const v of VILLAGERS) if (nearCam(v.x, v.y, 1150))
+    items.push({ y: v.x + v.y + 4000, fn: () => drawVillager(ctx, v) });
   items.push({ y: G.player.x + G.player.y + 6000, fn: () => drawPlayer(ctx) });
   items.sort((a, b) => a.y - b.y).forEach(it => it.fn());
   drawRoute(ctx); drawTrialGates(ctx); // nav overlay above rooftops: never hidden
-  drawClosures(ctx); drawHeli(ctx); drawSnow(ctx);
+  drawClosures(ctx); drawAvalancheFx(ctx); drawHeli(ctx); drawSnow(ctx);
+  ctx.restore();
 }
 function mapPoint(x, y, w, h) { return [x / WORLD.w * w, y / WORLD.h * h]; }
 function drawMapInto(ctx, w, h, big) {

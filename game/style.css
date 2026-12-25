@@ -12,6 +12,10 @@ html, body { height: 100%; background: #0a1626; overflow: hidden; font-family: "
 #stormPips { clear: both; display: flex; gap: 5px; margin-top: 7px; }
 #stormPips i { flex: 1; height: 7px; border-radius: 4px; background: #27435f; }
 #stormPips i.on { background: linear-gradient(90deg,#ffb347,#ff6b4a); }
+#livingStrip { position: absolute; top: 88px; left: 41%; transform: translateX(-50%); display: flex; gap: 9px; align-items: center; white-space: nowrap; background: rgba(7,30,34,.85); border: 1px solid rgba(127,224,168,.65); border-radius: 999px; padding: 6px 14px; color: #d9ffe9; font-size: 12px; font-weight: bold; letter-spacing: .3px; box-shadow: 0 8px 26px rgba(0,0,0,.45); z-index: 3; }
+#livingStrip b { background: #7fe0a8; color: #0a2e22; border-radius: 5px; padding: 1px 6px; }
+#comboLabel { color: #ffb347; }
+#avalancheLabel { color: #ff9d8a; }
 .cardLabel { font-size: 11px; letter-spacing: 2.5px; color: #ffd98a; font-weight: bold; }
 #missionCard { position: absolute; top: 18px; right: 22px; width: 340px; background: rgba(7,22,40,.86); border: 1px solid rgba(255,217,138,.6); border-radius: 14px; padding: 14px 16px; color: #eef6ff; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
 #missionCount { float: right; color: #9fd0ff; }

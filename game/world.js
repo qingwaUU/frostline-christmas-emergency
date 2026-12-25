@@ -97,3 +97,34 @@ const TRIAL_GATES = [
   { x: 1240, y: 800 }, { x: 1560, y: 980 }, { x: 2050, y: 1330 }, { x: 1680, y: 1180 },
   { x: 1010, y: 1240 }, { x: 880, y: 1120 }, { x: 620, y: 420 }, { x: 1750, y: 480 },
 ];
+// --- Living valley (att3): the valley is inhabited, not a diorama. ---
+// 48 named villagers carry lanterns between districts along the roads;
+// greeting one (walk close) earns rescue points and feeds the combo.
+const VILLAGER_NAMES = ["Greta","Hans","Marta","Otto","Lena","Fritz","Anna","Karl","Ida","Bruno",
+  "Elsa","Hugo","Nora","Emil","Rosa","Anton","Mia","Paul","Lotte","Max",
+  "Clara","Felix","Hedwig","Jonas","Sofie","Wilhelm","Alma","Ernst","Frieda","Ludwig",
+  "Johanna","Georg","Berta","Rudolf","Selma","August","Lina","Heinrich","Ottilie","Emmerich",
+  "Wilma","Konrad","Agathe","Leopold","Minna","Theodor","Bertha","Alwin"];
+const VILLAGER_COATS = ["#c0392b","#2a6f97","#1e8449","#7b5ea7","#b7950b","#a0522d","#38618c","#8a2f3d"];
+const VILLAGERS = [];
+for (let i = 0; i < 48; i++) {
+  const road = ROADS[i % ROADS.length];
+  const seg = i % (road.length - 1);
+  const t = ((i * 37) % 100) / 100;
+  VILLAGERS.push({
+    name: VILLAGER_NAMES[i], coat: VILLAGER_COATS[i % VILLAGER_COATS.length],
+    road: i % ROADS.length, seg, t, dir: i % 2 ? 1 : -1,
+    speed: .014 + (i % 5) * .004, phase: i * 1.37, greeted: 0,
+    x: road[seg][0] + (road[seg + 1][0] - road[seg][0]) * t,
+    y: road[seg][1] + (road[seg + 1][1] - road[seg][1]) * t,
+  });
+}
+// Dynamic avalanche watch: a warning counts down, then a fresh slide
+// buries one pass (rotating) and the valley shakes. Never the same twice.
+const AVALANCHE_SPOTS = [
+  { x: 1900, y: 300, name: "Avalanche Pass" },
+  { x: 420, y: 620, name: "Castle road drift" },
+  { x: 2160, y: 1020, name: "Harbor causeway ice" },
+  { x: 1680, y: 1180, name: "Lantern Bridge approach" },
+];
+const COMBO_WINDOW = 20; // seconds to chain the next good deed
