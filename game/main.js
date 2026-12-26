@@ -119,12 +119,8 @@ function refreshHud() {
   const comboLeft = Math.max(0, G.comboUntil - G.time);
   $("comboLabel").textContent = G.combo > 1 && comboLeft > 0
     ? `🔥 COMBO ×${G.combo} · ${Math.min(20, comboLeft).toFixed(0)}s to chain`
-    : "🔥 COMBO ×1 — chain good deeds";
-  $("villagerLabel").textContent = `👥 48 villagers · ${G.greeted} greeted`;
-  const av = AVALANCHE_SPOTS[G.avalancheIdx % AVALANCHE_SPOTS.length];
-  $("avalancheLabel").textContent = G.avalancheFx > 0
-    ? `⛔ AVALANCHE — ${av.name} buried!`
-    : `⛔ avalanche ${Math.ceil(G.avalancheIn)}s`;
+    : "🔥 COMBO ×5 MAX";
+  // att4: first-screen strip sells counts, not side systems
   $("trialText").textContent = G.trialGate > 0
     ? `Ice time trial running: ${Math.max(0, G.time - G.trialStart).toFixed(1)}s — chase gate ${gateN} (green beam)`
     : "Ice time trial: drive/walk through the green gate to start the clock";
@@ -301,12 +297,7 @@ function applyCapturePreset() {
   G.storm = p.storm; G.missionIdx = p.mission; G.power = p.power; G.score = 1450; G.parcels = 9; G.upgrades = 2;
   G.trialGate = p.trialGate || 0; G.trialStart = -42; G.trialBest = 96.4; G.crewCd = [0, 9, 0];
   G.combo = 3; G.comboUntil = 14; G.greeted = 17; G.avalancheIn = 24;
-  G.winchUntil = 9999; // Eagle-7 cable down in every capture
-  // gather a lantern procession of villagers near the camera for the shot
-  VILLAGERS.forEach((v, i) => { if (i < 9) {
-    v.x = p.px + Math.cos(i * 2.4) * (150 + i * 26);
-    v.y = p.py + Math.sin(i * 2.4) * (95 + i * 17);
-  }});
+  // att4 captures: hero captain + vehicle + amber route, no cable/procession clutter
   if (p.park) for (const [id, x, y] of p.park) { const v = VEHICLES.find(v2 => v2.id === id); v.x = x; v.y = y; }
   G.crewFx.push({ x: p.px, y: p.py, ttl: 1.45, max: 1.6, color: "#ffb347", text: "⛏ PLOW CREW READY" });
   if (p.vehicle) { G.vehicle = VEHICLES.find(v => v.id === p.vehicle);

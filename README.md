@@ -4,22 +4,20 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/qingwaUU/frostline-christmas-emergency/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/qingwaUU/frostline-christmas-emergency/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-**FROSTLINE — Christmas Emergency: aurora valley · 48 lantern villagers ·
-Eagle-7 winch rescues · dynamic avalanches · combo ×5 chains · 36 missions ·
-5-level storm · 6 vehicles · district power · time trials**
+**FROSTLINE — Christmas Emergency: 36 rescue missions · 6 vehicles ·
+5 districts to relight · 8 time-trial gates · 24 gift parcels ·
+3 crew abilities · combo ×5 · 5-level storm — one snowbound valley**
 
-A blizzard has cut the Kaltbrunn valley off on Christmas Eve — under a
-breathing aurora. You are the mountain rescue captain in a **living valley**:
-48 named villagers carry lanterns along the roads between the Christmas
-market, frozen harbor and lighthouse, castle heights and pinewood cabins;
-greet them as you pass. Take 36 dispatched tasks (rescue, evacuation,
-medicine, power repair, road clearing, parcel delivery), relight five dark
-districts window by window, and chain good deeds inside 20 seconds to build
-a **combo multiplier up to ×5**. The avalanche watch counts down to the next
-slide — a pass buries itself with a shake and Ingrid reroutes you — while
-helicopter Eagle-7 spotlights your objective and, on **H**, lowers its
-winch cable to lift a survivor clear of the drifts. Storm severity climbs
-from I to V as you keep the valley alive.
+A blizzard has cut the Kaltbrunn valley off on Christmas Eve, and you are
+the mountain rescue captain. Follow the glowing **amber route** across an
+open valley — Christmas market, frozen harbor and lighthouse, castle
+heights, pinewood cabins — driving **6 rescue vehicles** through
+**36 dispatched missions** (rescue, evacuation, medicine, power repair,
+road clearing, parcel delivery). Relight **5 dark districts** window by
+window, call in **3 crew abilities**, chase **8 time-trial gates** against
+the clock, collect **24 gift parcels**, and chain good deeds inside
+20 seconds to build a **combo multiplier up to ×5** — while storm severity
+climbs from I to V and Ingrid dispatches you over the radio.
 
 Runs in a desktop browser from static files, no network requests, no build
 step. Built for the [make.fun "Make the best open world game"
@@ -48,10 +46,9 @@ node serve.ts
 | R | Reset save |
 
 Progress (tasks, district power, score, parcels, upgrades) saves to
-localStorage. Follow the thick amber route band to each objective; chase the
-8 glowing time-trial gates in order for a lap time; collect 24 gift parcels;
-greet lantern villagers and chain everything into combo ×5 before the next
-avalanche buries a pass. Screenshot presets: `?capture=market|harbor|castle|map`.
+localStorage. Every objective is one clear read: mission card, distance,
+amber route on the road and the minimap. Screenshot presets:
+`?capture=market|harbor|castle|map`.
 
 ## Layout
 
